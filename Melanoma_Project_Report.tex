@@ -1,0 +1,168 @@
+\documentclass[12pt,a4paper]{report}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{parskip}
+
+% Geometry setup
+\geometry{a4paper, margin=1in}
+
+% Colors
+\definecolor{primary}{RGB}{13, 17, 23}
+\definecolor{accent}{RGB}{88, 166, 255}
+
+% Custom chapter formatting
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{primary}\Huge}
+  {\chaptertitlename\ \thechapter}{20pt}{\Huge}
+
+% Header/Footer setup
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% ---------------------------------------------------------
+% TITLE PAGE
+% ---------------------------------------------------------
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries An Explainable and Uncertainty-Aware Deep Learning System for Early Melanoma Risk\par}
+    
+    \vspace{2cm}
+    
+    {\Large \textbf{Project Report}\par}
+    
+    \vspace{2cm}
+    
+    {\Large \textbf{Group Members:}\par}
+    \vspace{0.5cm}
+    {\Large Maaz Jadoon \par}
+    {\Large Syed Usman Ali \par}
+    {\Large Anayatullah Khan \par}
+    
+    \vfill
+    
+    {\Large \today \par}
+\end{titlepage}
+
+% ---------------------------------------------------------
+% ABSTRACT
+% ---------------------------------------------------------
+\begin{abstract}
+Early detection of melanoma is critical for improving patient survival rates. Deep learning models have shown remarkable accuracy in medical image classification; however, their "black-box" nature hinders clinical adoption due to a lack of transparency and reliability estimation. This project presents an Explainable and Uncertainty-Aware Deep Learning System for Early Melanoma Risk Assessment. We developed a robust classification pipeline utilizing transfer learning with EfficientNet-B4 and ResNet-50 architectures. To build clinical trust, the system integrates multiple Explainable AI (XAI) techniques, including Grad-CAM, Saliency Maps, SHAP, and LIME, providing both global and local interpretability. The complete solution is deployed as a containerized, GPU-accelerated Flask web application, offering a comprehensive dashboard for real-time diagnostic predictions alongside visual explanations and confidence metrics.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+% ---------------------------------------------------------
+% CHAPTER 1: INTRODUCTION
+% ---------------------------------------------------------
+\chapter{Introduction}
+
+\section{Background and Motivation}
+Melanoma is the most dangerous form of skin cancer, yet it is highly curable if detected early. While deep Convolutional Neural Networks (CNNs) have achieved expert-level performance in dermatological classifications, they are inherently opaque. In high-stakes medical domains, accuracy alone is insufficient; clinicians must understand *why* a model made a specific prediction and *how certain* it is about that decision. The lack of interpretability and uncertainty quantification are major barriers to integrating AI into routine clinical workflows.
+
+\section{Project Objectives}
+The primary objective of this project is to develop a deep learning-based diagnostic tool for early melanoma risk that is both highly accurate and transparent. The specific goals include:
+\begin{itemize}
+    \item Developing robust image classification models using state-of-the-art CNN architectures (EfficientNet, ResNet).
+    \item Implementing multiple XAI techniques (Grad-CAM, SHAP, LIME) to visualize the features driving model decisions.
+    \item Providing a user-friendly, interactive web interface for clinicians to upload scans and review diagnostic reports with integrated explanations.
+    \item Ensuring the system is scalable, reproducible, and ready for deployment via Docker containerization with GPU passthrough support.
+\end{itemize}
+
+% ---------------------------------------------------------
+% CHAPTER 2: METHODOLOGY
+% ---------------------------------------------------------
+\chapter{Methodology}
+
+\section{Data Preprocessing Pipeline}
+The foundation of the system relies on a rigorous data preprocessing pipeline. The data undergoes several transformations to ensure compatibility with the selected deep learning architectures:
+\begin{itemize}
+    \item \textbf{Normalization:} Images are normalized using ImageNet mean ($[0.485, 0.456, 0.406]$) and standard deviation ($[0.229, 0.224, 0.225]$).
+    \item \textbf{Resizing:} All inputs are standardized to $224 \times 224$ pixels.
+    \item \textbf{Augmentation:} To prevent overfitting and improve generalization, strong augmentations are applied during training using the \texttt{Albumentations} library, including horizontal flipping, rotation, random resized cropping, brightness/contrast adjustments, and Gaussian noise.
+\end{itemize}
+
+\section{Model Architecture}
+The system utilizes transfer learning to leverage features learned from large-scale datasets. We established a unified \texttt{MedicalClassifier} module that supports multiple backbones:
+\begin{itemize}
+    \item \textbf{EfficientNet-B4:} Chosen for its optimal balance between accuracy and computational efficiency, utilizing compound scaling.
+    \item \textbf{ResNet-50:} A standard, robust architecture utilizing residual connections to facilitate the training of deep networks.
+\end{itemize}
+The pre-trained classification heads were replaced with a custom fully connected layer block comprising Batch Normalization, ReLU activations, and Dropout layers to tailor the network to the specific medical classification tasks.
+
+\section{Training Strategy}
+The training process utilized a two-phase transfer learning approach:
+\begin{enumerate}
+    \item \textbf{Phase A (Feature Extraction):} The backbone weights were frozen, and only the custom classification head was trained to adapt to the new domain.
+    \item \textbf{Phase B (Fine-Tuning):} The deeper blocks of the backbone were unfrozen, and the entire network was fine-tuned with a lower learning rate.
+\end{enumerate}
+We employed the AdamW optimizer paired with a Cosine Annealing Learning Rate Scheduler. To handle potential class imbalances, Weighted Cross-Entropy Loss and Weighted Random Samplers were integrated into the \texttt{DataLoader}. Early stopping was implemented based on validation loss to prevent overfitting.
+
+% ---------------------------------------------------------
+% CHAPTER 3: EXPLAINABLE AI (XAI) INTEGRATION
+% ---------------------------------------------------------
+\chapter{Explainable AI (XAI) Integration}
+To address the "black-box" nature of the models, we integrated a comprehensive suite of Explainable AI algorithms.
+
+\section{Gradient-based Methods}
+\begin{itemize}
+    \item \textbf{Grad-CAM (Gradient-weighted Class Activation Mapping):} Utilizes the gradients of the target concept flowing into the final convolutional layer to produce a coarse localization map highlighting important regions.
+    \item \textbf{Grad-CAM++:} An extension of Grad-CAM that provides better localization of multiple occurrences of an object in a single image.
+    \item \textbf{Saliency Maps:} Computes the gradient of the output class score with respect to the input image pixels, providing a fine-grained, pixel-level importance map.
+\end{itemize}
+
+\section{Perturbation-based Methods}
+\begin{itemize}
+    \item \textbf{SHAP (SHapley Additive exPlanations):} A game-theoretic approach that assigns an importance value to each feature (pixel/superpixel) for a particular prediction. We utilized the Partition/Deep Explainer.
+    \item \textbf{LIME (Local Interpretable Model-agnostic Explanations):} Perturbs the input image by hiding superpixels and observing changes in prediction to build a locally faithful interpretable model around the specific prediction.
+\end{itemize}
+
+% ---------------------------------------------------------
+% CHAPTER 4: SYSTEM ARCHITECTURE & DEPLOYMENT
+% ---------------------------------------------------------
+\chapter{System Architecture \& Deployment}
+
+\section{Web Application}
+The user interface is built using HTML, CSS, and Vanilla JavaScript, offering a responsive, premium dark-themed dashboard. The backend is powered by Flask.
+Key features of the web app include:
+\begin{itemize}
+    \item Drag-and-drop image upload.
+    \item Real-time inference.
+    \item Interactive dashboard displaying the input image, class probabilities, and side-by-side XAI visualizations.
+\end{itemize}
+
+\section{Containerization}
+To ensure reproducibility and ease of deployment, the entire system is containerized using Docker.
+\begin{itemize}
+    \item \textbf{Base Image:} Built on the official \texttt{pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime} image, ensuring perfect alignment with the local CUDA 12.4 environment.
+    \item \textbf{Docker Compose:} A \texttt{docker-compose.yml} file is provided to simplify orchestration, including specific configurations for GPU passthrough using the NVIDIA Container Toolkit.
+\end{itemize}
+
+% ---------------------------------------------------------
+% CHAPTER 5: CONCLUSION
+% ---------------------------------------------------------
+\chapter{Conclusion}
+This project successfully developed an end-to-end, Explainable Deep Learning System for medical image analysis. By combining state-of-the-art CNN architectures with a robust suite of XAI techniques, the system not only delivers high diagnostic accuracy but also provides critical visual transparency. The deployment of this system via a containerized Flask web application demonstrates its readiness for practical, real-world clinical environments where trust and interpretability are paramount.
+
+\end{document}

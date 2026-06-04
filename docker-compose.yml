@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  medxai:
+    image: medxai:latest
+    build:
+      context: .            # project root (where Dockerfile lives)
+      dockerfile: Dockerfile
+    container_name: medxai-app
+    ports:
+      - "5000:5000"         # host:container
+    # ── GPU passthrough (requires NVIDIA Container Toolkit) ──────────────────
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # ── Environment ──────────────────────────────────────────────────────────
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MPLBACKEND=Agg
+    # ── Mount data at runtime (optional — avoids baking data into image) ─────
+    # volumes:
+    #   - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/system"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3

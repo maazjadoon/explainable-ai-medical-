@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medical AI XAI — Brain Tumor & Bone Fracture Detection</title>
+  <meta name="description" content="Explainable AI platform for Brain Tumor and Bone Fracture detection using EfficientNet-B4 and ResNet-50 with Grad-CAM, SHAP, LIME visualisations." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="20" r="18" stroke="url(#g1)" stroke-width="2"/>
+          <path d="M12 20 C12 14 16 11 20 11 C24 11 28 14 28 20" stroke="url(#g1)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="15" cy="23" r="3" fill="url(#g1)" opacity="0.8"/>
+          <circle cx="25" cy="23" r="3" fill="url(#g2)" opacity="0.8"/>
+          <path d="M15 26 C15 29 25 29 25 26" stroke="url(#g1)" stroke-width="1.5" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#58a6ff"/>
+              <stop offset="100%" stop-color="#bc8cff"/>
+            </linearGradient>
+            <linearGradient id="g2" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#bc8cff"/>
+              <stop offset="100%" stop-color="#ff79c6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-name">MedXAI</span>
+        <span class="brand-sub">Explainable Medical AI</span>
+      </div>
+    </div>
+
+    <nav class="nav-pills">
+      <button class="nav-pill active" onclick="setTask('brain_tumor')" id="nav-brain">🧠 Brain Tumor</button>
+      <button class="nav-pill" onclick="setTask('bone_fracture')" id="nav-bone">🦴 Bone Fracture</button>
+    </nav>
+
+    <div id="sys-badge" class="sys-badge">
+      <span class="sys-dot"></span>
+      <span id="sys-label">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Powered by EfficientNet-B4 &amp; ResNet-50 · CUDA Accelerated
+    </div>
+    <h1 class="hero-title">
+      Diagnose &amp; <span class="gradient-text">Explain</span>
+      <br/>Medical Scans with AI
+    </h1>
+    <p class="hero-sub">
+      Upload a brain MRI or bone X-ray. Get instant AI diagnosis with visual explanations
+      using Grad-CAM, Saliency Maps, SHAP, and LIME — all running locally on your GPU.
+    </p>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card">
+      <span class="stat-num">4</span>
+      <span class="stat-label">Brain Tumor Classes</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">2</span>
+      <span class="stat-label">Fracture Classes</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">5</span>
+      <span class="stat-label">XAI Methods</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ MAIN PANEL ══════════════ -->
+<main class="main-grid">
+
+  <!-- LEFT: Upload + Config -->
+  <aside class="sidebar">
+    <div class="card upload-card" id="upload-card">
+      <div class="card-header">
+        <h2 class="card-title">Upload Scan</h2>
+        <span class="task-badge" id="task-badge">Brain Tumor</span>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="dropzone" id="dropzone"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="handleDrop(event)">
+        <div class="dz-icon">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M24 32V16M16 24l8-8 8 8" stroke="url(#dg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="4" y="4" width="40" height="40" rx="8" stroke="url(#dg)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <defs>
+              <linearGradient id="dg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#58a6ff"/><stop offset="1" stop-color="#bc8cff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <p class="dz-text">Drag &amp; drop your scan here</p>
+        <p class="dz-sub">or click to browse</p>
+        <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.bmp,.webp"
+               style="display:none" onchange="handleFileInput(this)" />
+        <button class="btn-outline" onclick="document.getElementById('file-input').click()">
+          Choose File
+        </button>
+      </div>
+
+      <!-- Preview -->
+      <div id="preview-wrap" style="display:none">
+        <img id="preview-img" class="preview-img" alt="Preview" />
+        <div id="preview-name" class="preview-name"></div>
+        <button class="btn-ghost btn-sm" onclick="clearPreview()">✕ Remove</button>
+      </div>
+    </div>
+
+    <!-- XAI Options -->
+    <div class="card config-card">
+      <div class="card-header">
+        <h2 class="card-title">XAI Methods</h2>
+        <button class="btn-ghost btn-xs" onclick="toggleAllXAI()">Toggle All</button>
+      </div>
+      <div class="xai-options">
+        <label class="xai-toggle" id="xai-gradcam">
+          <input type="checkbox" value="gradcam" checked />
+          <div class="toggle-pill">
+            <span class="toggle-label">Grad-CAM</span>
+            <span class="toggle-desc">Class activation heatmap</span>
+          </div>
+        </label>
+        <label class="xai-toggle" id="xai-gradcampp">
+          <input type="checkbox" value="gradcam++" checked />
+          <div class="toggle-pill">
+            <span class="toggle-label">Grad-CAM++</span>
+            <span class="toggle-desc">Improved localization</span>
+          </div>
+        </label>
+        <label class="xai-toggle" id="xai-eigencam">
+          <input type="checkbox" value="eigencam" />
+          <div class="toggle-pill">
+            <span class="toggle-label">EigenCAM</span>
+            <span class="toggle-desc">Gradient-free activation</span>
+          </div>
+        </label>
+        <label class="xai-toggle" id="xai-saliency">
+          <input type="checkbox" value="saliency" checked />
+          <div class="toggle-pill">
+            <span class="toggle-label">Saliency Map</span>
+            <span class="toggle-desc">Pixel gradient importance</span>
+          </div>
+        </label>
+        <label class="xai-toggle" id="xai-shap">
+          <input type="checkbox" value="shap" />
+          <div class="toggle-pill">
+            <span class="toggle-label">SHAP</span>
+            <span class="toggle-desc">Shapley value explanations</span>
+          </div>
+        </label>
+        <label class="xai-toggle" id="xai-lime">
+          <input type="checkbox" value="lime" />
+          <div class="toggle-pill">
+            <span class="toggle-label">LIME</span>
+            <span class="toggle-desc">Superpixel local explanations</span>
+          </div>
+        </label>
+      </div>
+
+      <button class="btn-primary" id="analyze-btn"
+              onclick="analyze()" disabled>
+        <span id="analyze-icon">⚡</span>
+        <span id="analyze-text">Analyze Scan</span>
+      </button>
+    </div>
+
+    <!-- System Info -->
+    <div class="card sys-card">
+      <div class="card-header"><h2 class="card-title">System</h2></div>
+      <div id="sys-info" class="sys-info">
+        <div class="sys-row"><span>Device</span><span id="si-device" class="mono">—</span></div>
+        <div class="sys-row"><span>GPU</span><span id="si-gpu" class="mono">—</span></div>
+        <div class="sys-row"><span>PyTorch</span><span id="si-torch" class="mono">—</span></div>
+        <div class="sys-row"><span>CUDA</span><span id="si-cuda" class="mono">—</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT: Results -->
+  <section class="results-area" id="results-area">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 80 80" fill="none">
+          <circle cx="40" cy="40" r="38" stroke="url(#eg)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <path d="M25 40 C25 30 32 22 40 22 C48 22 55 30 55 40" stroke="url(#eg)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="32" cy="46" r="5" fill="url(#eg)" opacity="0.5"/>
+          <circle cx="48" cy="46" r="5" fill="url(#eg2)" opacity="0.5"/>
+          <path d="M30 55 C30 62 50 62 50 55" stroke="url(#eg)" stroke-width="2" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="eg" x1="2" y1="2" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#58a6ff" stop-opacity="0.5"/>
+              <stop offset="1" stop-color="#bc8cff" stop-opacity="0.5"/>
+            </linearGradient>
+            <linearGradient id="eg2" x1="2" y1="2" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#bc8cff" stop-opacity="0.5"/>
+              <stop offset="1" stop-color="#ff79c6" stop-opacity="0.5"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h3>Upload a scan to begin</h3>
+      <p>Choose Brain Tumor or Bone Fracture mode, upload an image, select XAI methods and click Analyze.</p>
+      <div class="empty-chips">
+        <span class="chip">🧠 Brain MRI</span>
+        <span class="chip">🦴 X-Ray</span>
+        <span class="chip">🔥 Grad-CAM</span>
+        <span class="chip">🧩 SHAP</span>
+        <span class="chip">🍋 LIME</span>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-state" id="loading-state" style="display:none">
+      <div class="spinner-ring"></div>
+      <h3 id="loading-title">Analyzing scan…</h3>
+      <p id="loading-sub">Running inference and generating XAI explanations</p>
+      <div class="progress-steps" id="progress-steps">
+        <div class="pstep" id="ps-infer">
+          <span class="pstep-dot"></span>Running inference
+        </div>
+        <div class="pstep" id="ps-gradcam">
+          <span class="pstep-dot"></span>Generating Grad-CAM
+        </div>
+        <div class="pstep" id="ps-saliency">
+          <span class="pstep-dot"></span>Computing saliency map
+        </div>
+        <div class="pstep" id="ps-done">
+          <span class="pstep-dot"></span>Finalizing results
+        </div>
+      </div>
+    </div>
+
+    <!-- Actual results -->
+    <div id="result-content" style="display:none">
+
+      <!-- Prediction banner -->
+      <div class="pred-banner" id="pred-banner">
+        <div class="pred-left">
+          <div class="pred-label">Prediction</div>
+          <div class="pred-class" id="pred-class">—</div>
+          <div class="pred-task" id="pred-task">—</div>
+        </div>
+        <div class="pred-right">
+          <div class="confidence-ring" id="conf-ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 80 80">
+              <circle class="ring-bg"   cx="40" cy="40" r="32" />
+              <circle class="ring-fill" cx="40" cy="40" r="32" id="ring-circle"
+                      stroke-dasharray="201 201" stroke-dashoffset="201" />
+            </svg>
+            <div class="ring-label">
+              <span class="ring-pct" id="conf-pct">0%</span>
+              <span class="ring-sub">confidence</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image + Prob chart -->
+      <div class="duo-grid">
+        <div class="card img-card">
+          <div class="card-header"><h3 class="card-title">Input Image</h3></div>
+          <img id="orig-img" class="result-img" alt="Original" />
+        </div>
+        <div class="card prob-card">
+          <div class="card-header"><h3 class="card-title">Class Probabilities</h3></div>
+          <img id="prob-img" class="result-img" alt="Probabilities" />
+        </div>
+      </div>
+
+      <!-- XAI tabs -->
+      <div class="xai-section">
+        <div class="section-header">
+          <h2 class="section-title">XAI Explanations</h2>
+          <div class="xai-tabs" id="xai-tabs"></div>
+        </div>
+        <div class="xai-panel" id="xai-panel"></div>
+      </div>
+
+      <!-- Per-class prob bars -->
+      <div class="card probs-card">
+        <div class="card-header"><h3 class="card-title">Detailed Probabilities</h3></div>
+        <div class="prob-bars" id="prob-bars"></div>
+      </div>
+
+      <!-- New scan button -->
+      <div class="new-scan-wrap">
+        <button class="btn-outline btn-lg" onclick="resetAll()">
+          ↩ Analyze Another Scan
+        </button>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <span>MedXAI &mdash; Explainable AI for Medical Imaging</span>
+    <span class="footer-sep">·</span>
+    <span>EfficientNet-B4 · ResNet-50 · Grad-CAM · SHAP · LIME</span>
+  </div>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

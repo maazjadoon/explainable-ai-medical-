@@ -1,0 +1,51 @@
+# Virtual environment — never copy into image
+.venv/
+venv/
+env/
+
+# Jupyter notebooks and dev files
+*.ipynb
+*.py.bak
+*.pyc
+__pycache__/
+*.egg-info/
+.eggs/
+
+# Dev/helper scripts
+audit_requirements.py
+check_imports.py
+fix_paths.py
+patch_notebooks.py
+patch_training.py
+cuda.py
+
+# Data — datasets are NOT included in the image (too large)
+# Mount them at runtime if needed: -v /your/data:/app/data
+data/
+
+# Git and IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docs and markdown
+*.md
+*.txt
+!webapp/requirements.txt
+
+# Uploaded/result files generated at runtime
+webapp/static/uploads/
+webapp/static/results/
+
+# Temp files
+*.log
+*.tmp
+*.swp
