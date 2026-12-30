@@ -46,6 +46,7 @@ RUN mkdir -p /app/static/uploads /app/static/results
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     MPLBACKEND=Agg \
+    CHECKPOINT_DIR=/app/checkpoints \
     FLASK_ENV=production \
     FLASK_APP=app.py
 

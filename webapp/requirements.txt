@@ -5,6 +5,7 @@ timm==1.0.26
 
 # ── Computer Vision ────────────────────────────────────────────────────────────
 opencv-python-headless==4.13.0.92
+opencv-python==4.13.0.92          # pulled in by grad-cam; must match the headless version
 albumentations==2.0.8
 albucore==0.0.24
 Pillow==12.2.0

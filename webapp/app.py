@@ -33,7 +33,8 @@ warnings.filterwarnings("ignore")
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 BASE_DIR   = Path(__file__).resolve().parent.parent   # project root
-CKPT_DIR   = BASE_DIR / "checkpoints"
+# CHECKPOINT_DIR overrides the location (the Docker image uses /app/checkpoints)
+CKPT_DIR   = Path(os.environ.get("CHECKPOINT_DIR", BASE_DIR / "checkpoints"))
 UPLOAD_DIR = Path(__file__).resolve().parent / "static" / "uploads"
 RESULT_DIR = Path(__file__).resolve().parent / "static" / "results"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
